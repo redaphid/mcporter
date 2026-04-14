@@ -134,21 +134,16 @@ function defaultClaudeDesktopConfigPath(): string {
 
 function walkAncestryForMcpJson(startDir: string): string[] {
   const home = path.resolve(os.homedir());
-  let dir = path.resolve(startDir);
-  const normalizedDir = dir + path.sep;
-  const normalizedHome = home + path.sep;
-  if (!normalizedDir.startsWith(normalizedHome) && dir !== home) {
-    return [path.join(dir, '.mcp.json')];
+  const resolved = path.resolve(startDir);
+  const relative = path.relative(home, resolved);
+  if (relative.startsWith('..') || path.isAbsolute(relative)) {
+    return [path.join(resolved, '.mcp.json')];
   }
-  const paths: string[] = [];
-  while (true) {
-    paths.push(path.join(dir, '.mcp.json'));
-    if (dir === home) {
-      break;
-    }
-    dir = path.dirname(dir);
-  }
-  return paths;
+  const segments = relative.split(path.sep);
+  return [...segments.keys()]
+    .reverse()
+    .map((i) => path.join(home, ...segments.slice(0, i + 1), '.mcp.json'))
+    .concat(path.join(home, '.mcp.json'));
 }
 
 function dedupePaths(paths: string[]): string[] {
