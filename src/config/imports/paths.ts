@@ -12,6 +12,7 @@ export function pathsForImport(kind: ImportKind, rootDir: string): string[] {
       ]);
     case 'claude-code':
       return dedupePaths([
+        ...walkAncestryForMcpJson(rootDir),
         path.resolve(rootDir, '.claude', 'settings.local.json'),
         path.resolve(rootDir, '.claude', 'settings.json'),
         path.resolve(rootDir, '.claude', 'mcp.json'),
@@ -129,6 +130,20 @@ function defaultClaudeDesktopConfigPath(): string {
     return windowsPath;
   }
   return linuxPath;
+}
+
+function walkAncestryForMcpJson(startDir: string): string[] {
+  const home = path.resolve(os.homedir());
+  const resolved = path.resolve(startDir);
+  const relative = path.relative(home, resolved);
+  if (relative.startsWith('..') || path.isAbsolute(relative)) {
+    return [path.join(resolved, '.mcp.json')];
+  }
+  const segments = relative.split(path.sep);
+  return [...segments.keys()]
+    .reverse()
+    .map((i) => path.join(home, ...segments.slice(0, i + 1), '.mcp.json'))
+    .concat(path.join(home, '.mcp.json'));
 }
 
 function dedupePaths(paths: string[]): string[] {
